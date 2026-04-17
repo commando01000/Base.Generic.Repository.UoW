@@ -33,12 +33,9 @@ namespace Repository.Layer
             }
         }
 
-        public async IAsyncEnumerable<TEntity> GetAll()
+        public IQueryable<TEntity> GetAll()
         {
-            await foreach (var entity in _context.Set<TEntity>().AsAsyncEnumerable())
-            {
-                yield return entity;
-            }
+            return _context.Set<TEntity>();
         }
 
         public async Task<List<TEntity>> GetAll(Expression<Func<TEntity, bool>> spec)

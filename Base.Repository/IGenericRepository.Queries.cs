@@ -6,7 +6,7 @@ namespace Base.Repository
     public partial interface IGenericRepository<TEntity, TKey>
         where TEntity : class
     {
-        IAsyncEnumerable<TEntity> GetAll();
+        IQueryable<TEntity> GetAll();
         Task<List<TEntity>> GetAll(Expression<Func<TEntity, bool>> spec);
         Task<List<TEntity>> GetAllAsNoTracking();
         Task<List<TEntity>> GetAllAsNoTracking(ISpecification<TEntity> spec);
