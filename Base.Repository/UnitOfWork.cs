@@ -50,7 +50,12 @@ namespace Repository.Layer
                 }
             }
 
-            return (IGenericRepository<TEntity, TKey>)_repositories[entityType];
+            if (_repositories[entityType] is IGenericRepository<TEntity, TKey> repository)
+            {
+                return repository;
+            }
+
+            throw new InvalidOperationException($"Could not resolve repository for entity type {entityType.Name}.");
         }
     }
 }
