@@ -13,7 +13,7 @@ namespace Base.Repository.Utilities
         public int PageSize { get; set; }
         public int PagesCount { get; }
         public bool HasPreviousPage { get => PageIndex > 1; }
-        public bool HasNextPage { get => PageIndex < TotalCount; }
+        public bool HasNextPage { get => PageIndex < PagesCount; }
 
         public IReadOnlyList<TEntity> Items { get; set; }
         public PaginatedResult(int totalCount, int pageIndex, int pageSize, IReadOnlyList<TEntity> items)
