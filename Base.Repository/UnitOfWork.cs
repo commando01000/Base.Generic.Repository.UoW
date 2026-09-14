@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Repository.Layer.Interfaces;
 using System.Collections;
+using System.Data;
 
 namespace Repository.Layer
 {
@@ -25,9 +26,58 @@ namespace Repository.Layer
             _repositories = new Hashtable();
         }
 
-        public async Task<int> CompleteAsync()
+        public Task<int> CompleteAsync(CancellationToken cancellationToken = default)
         {
-            return await _context.SaveChangesAsync();
+            return _context.SaveChangesAsync(cancellationToken);
+        }
+
+        public async Task ExecuteInTransactionAsync(
+            Func<CancellationToken, Task> action,
+            IsolationLevel? isolation = null,
+            CancellationToken cancellationToken = default)
+        {
+            if (action == null)
+            {
+                throw new ArgumentNullException(nameof(action));
+            }
+
+            await ExecuteInTransactionAsync<object?>(
+                async ct =>
+                {
+                    await action(ct);
+                    return null;
+                },
+                isolation,
+                cancellationToken);
+        }
+
+        public async Task<TResult> ExecuteInTransactionAsync<TResult>(
+            Func<CancellationToken, Task<TResult>> action,
+            IsolationLevel? isolation = null,
+            CancellationToken cancellationToken = default)
+        {
+            if (action == null)
+            {
+                throw new ArgumentNullException(nameof(action));
+            }
+
+            if (_context.Database.CurrentTransaction != null)
+            {
+                return await action(cancellationToken);
+            }
+
+            var strategy = _context.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync(async ct =>
+            {
+                await using var transaction = isolation.HasValue
+                    ? await _context.Database.BeginTransactionAsync(isolation.Value, ct)
+                    : await _context.Database.BeginTransactionAsync(ct);
+
+                var result = await action(ct);
+                await transaction.CommitAsync(ct);
+
+                return result;
+            }, cancellationToken);
         }
 
         public Task<IAsyncDisposable?> TryAcquireResourceLockAsync(
